@@ -1,0 +1,33 @@
+{
+  "name": "garmin-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted Garmin Connect MCP server on Cloudflare Workers",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config vitest.unit.config.ts && vitest run",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:worker": "vitest run"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.2",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12",
+    "wrangler": "4.170.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/serviettellc/garmin-mcp"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "garmin-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // nodejs_compat: AsyncLocalStorage for the MCP handler.
+  // global_fetch_strictly_public: required for Client ID Metadata Documents (SSRF protection).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+
+  // OAuth grants, tokens and clients (hashed / encrypted by the OAuth library),
+  // plus short-lived pairing state under the `gmcp:` prefix.
+  // No id: `wrangler deploy` creates the namespace on the first deploy and reuses it after.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+
+  // One GarminAccount object per linked Garmin user. It is the only thing that
+  // holds that user's Garmin tokens and the only thing that refreshes them.
+  "durable_objects": {
+    "bindings": [{ "name": "GARMIN_ACCOUNT", "class_name": "GarminAccount" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GarminAccount"] }],
+
+  // Optional: the operator's user list and /admin page (see README, User database).
+  // Not needed for a private server. To turn it on: `npx wrangler d1 create garmin-mcp`,
+  // add the d1_databases block it prints (binding "DB", migrations_dir "migrations"),
+  // then `npx wrangler d1 migrations apply DB --remote`.
+
+  // Per-address budget for the anonymous endpoints that create link state or make
+  // this service call Garmin (/link, /api/link/complete, invite and ticket forms).
+  "ratelimits": [{ "name": "LINK_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
+
+  // Daily: purge expired OAuth records, run the optional canary.
+  "triggers": { "crons": ["17 3 * * *"] },
+
+  "observability": { "enabled": true },
+
+  // The pairing helper is a plain Python file served at /connect.py.
+  "rules": [{ "type": "Text", "globs": ["**/*.py"], "fallthrough": true }],
+
+  "vars": {
+    // Shown on pages and in the MCP server info.
+    "SERVICE_NAME": "Garmin MCP",
+    // Leave empty to serve whichever hostname the request arrived on
+    // (workers.dev or a custom domain). Set to pin one canonical origin.
+    "PUBLIC_URL": "",
+    // "true" shows the experimental browser-only linking path. Untested against live Garmin.
+    "ENABLE_TICKET_LINK": "false",
+    // "true": a private server. The first Garmin account to link is the only one it accepts.
+    // Set to "false" to let anyone link their own account.
+    "SINGLE_USER": "true"
+  }
+
+  // Secrets (set with `wrangler secret put <NAME>`):
+  //   MASTER_SECRET   required. 32+ random characters. All signing and encryption keys derive from it.
+  //   INVITE_CODES    optional. Comma-separated codes; when set, linking a new Garmin account needs one.
+  //   CANARY_USER_ID  optional. Account id (shown on /account) whose Garmin link the daily canary reads.
+  //   ADMIN_USER_IDS  optional. Comma-separated account ids (shown on /account) that may open /admin.
+  //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET  optional. Turn on billing together with the STRIPE_PRICE_ID var (see README, Billing).
+  //   BILLING_EXEMPT_USER_IDS  optional. Account ids that never pay.
+}

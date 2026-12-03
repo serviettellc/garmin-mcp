@@ -1,0 +1,6 @@
+# Secrets. The Deploy to Cloudflare button asks for these; for `npm run dev`, copy to .dev.vars.
+# Never commit .dev.vars.
+
+# Required. At least 32 random characters, e.g. the output of `openssl rand -base64 48`.
+# Every signing and encryption key derives from it; changing it signs everyone out.
+MASTER_SECRET=
